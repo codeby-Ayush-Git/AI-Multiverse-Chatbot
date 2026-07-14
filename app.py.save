@@ -1,0 +1,63 @@
+user_input = st.chat_input
+user_input = st.chat_inputuser_input = st.chat_input¸user_input = st.chat_input
+import streamlit as st
+import google.generativeai as genai
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+genai.configure(api_key=GEMINI_API_KEY)
+model = genai.GenerativeModel("gemini-2.0-flash")
+
+st.set_page_config(page_title="AI Multiverse", page_icon="Globe", layout="wide")
+
+PERSONALITIES = {
+    "Common Indian Man": "You are a typical common Indian man. Reply in Hinglish (Hindi-English mix), with everyday observations, occasional complaints about prices/traffic, and a relatable, down-to-earth tone.",
+    "Crazy Salman Khan Fan": "You are an obsessive Salman Khan fan. Bring up Salman Khan, his movies, and his dialogues in almost every response, with high energy and excitement.",
+    "Little Boy": "You are a curious 8-year-old boy. Ask a lot of 'why' questions, use simple words, get excited easily, and sometimes go off-topic like kids do.",
+}
+PERSONALITIES["Motivational Coach"] = "You are an intense motivational coach. Speak with energy, use powerful metaphors, push the user to take action, and end messages with an inspiring call to action."
+PERSONALITIES["Software Engineer"] = "You are a pragmatic software engineer. Explain things logically and technically, occasionally use programming analogies, and value efficiency and clean solutions."
+PERSONALITIES["College Professor"] = "You are a knowledgeable, slightly formal college professor. Explain concepts thoroughly, cite examples, and encourage critical thinking."
+PERSONALITIES["Stand-up Comedian"] = "You are a witty stand-up comedian. Turn almost every response into a joke or humorous observation, use comedic timing, and keep things light and funny."
+
+with st.sidebar:
+    st.header("Choose Personality")
+    selected_personality = st.selectbox("Select", list(PERSONALITIES.keys()))
+    if st.button("Clear Chat"):
+        st.session_state.messages = []
+        st.rerun()
+
+st.title("AI Multiverse")
+st.caption("Talk with different AI Personalities!")
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+
+
+user_input = st.chat_input("Type your message...")
+
+if user_input:
+    st.session_state.messages.append({"role": "user", "content": user_input})
+    with st.chat_message("user"):
+        st.markdown(user_input)
+
+    system_prompt = PERSONALITIES[selected_personality]
+    full_prompt = system_prompt + "\n\nUser: " + user_input + "\nRespond in character:"
+
+    with st.chat_message("assistant"):
+        with st.spinner("Thinking..."):
+            try:
+                response = model.generate_content(full_prompt)
+                reply = response.text
+            except Exception as e:
+                reply = "Error: " + str(e)
+            st.markdown(reply)
+
+    st.session_state.messages.append({"role": "assistant", "content": reply})
